@@ -308,7 +308,7 @@ export default function DetalleDocumento() {
           <Text style={styles.tabIcono}>★</Text>
           <Text style={styles.tabTexto}>Favoritos</Text>
         </Pressable>
-        <Pressable style={styles.tab} onPress={() => avisoPendiente("Perfil")}>
+        <Pressable style={styles.tab} onPress={() => router.push("/perfil")}>
           <Text style={styles.tabIcono}>●</Text>
           <Text style={styles.tabTexto}>Perfil</Text>
         </Pressable>
