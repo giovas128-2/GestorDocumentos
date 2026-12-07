@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
+import * as FileSystemLegacy from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
@@ -6,6 +7,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -42,6 +44,7 @@ export default function DetalleDocumento() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [cambiandoFavorito, setCambiandoFavorito] = useState(false);
+  const [exportando, setExportando] = useState(false);
 
   useEffect(() => {
     const usuario = auth.currentUser;
@@ -158,6 +161,77 @@ export default function DetalleDocumento() {
     }
   };
 
+  const guardarCopia = async () => {
+    if (exportando || !documento) return;
+    const archivo = obtenerArchivo();
+    if (!archivo) return;
+
+    try {
+      setExportando(true);
+      const mimeType = TIPOS[documento.tipo];
+
+      if (Platform.OS === "android") {
+        // Android permite elegir una carpeta externa mediante Storage Access Framework.
+        const permisos =
+          await FileSystemLegacy.StorageAccessFramework.requestDirectoryPermissionsAsync();
+        if (!permisos.granted) return;
+
+        // createFileAsync espera el nombre sin extensión y agrega la del MIME.
+        const extension = "." + documento.tipo.toLowerCase();
+        const nombreSinExtension = documento.nombre.toLowerCase().endsWith(extension)
+          ? documento.nombre.slice(0, -extension.length)
+          : documento.nombre;
+        const nombreSeguro = nombreSinExtension
+          .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
+          .trim()
+          .slice(0, 100) || "Documento";
+
+        // Leer primero evita crear una copia vacía si el archivo original falla.
+        const contenido = await archivo.base64();
+        const destinoUri = await FileSystemLegacy.StorageAccessFramework.createFileAsync(
+          permisos.directoryUri,
+          nombreSeguro,
+          mimeType,
+        );
+
+        try {
+          await FileSystemLegacy.writeAsStringAsync(destinoUri, contenido, {
+            encoding: FileSystemLegacy.EncodingType.Base64,
+          });
+        } catch (error) {
+          // Solo limpiar la copia nueva; jamás borrar el archivo original.
+          try {
+            await FileSystemLegacy.deleteAsync(destinoUri, { idempotent: true });
+          } catch (limpiezaError) {
+            console.warn("No se pudo limpiar la exportación incompleta:", limpiezaError);
+          }
+          throw error;
+        }
+
+        Alert.alert(
+          "Copia guardada",
+          "Se guardó una copia en la carpeta seleccionada. El original permanece en Docunormas.",
+        );
+      } else if (await Sharing.isAvailableAsync()) {
+        // En iOS, el menú del sistema ofrece Guardar en Archivos.
+        await Sharing.shareAsync(archivo.uri, {
+          mimeType,
+          dialogTitle: "Guardar copia del documento",
+        });
+      } else {
+        Alert.alert("No disponible", "No se puede exportar desde este dispositivo.");
+      }
+    } catch (error) {
+      console.warn("Error al guardar copia:", error);
+      Alert.alert(
+        "No se pudo guardar la copia",
+        "Comprueba los permisos de la carpeta y el espacio disponible en el celular.",
+      );
+    } finally {
+      setExportando(false);
+    }
+  };
+
   const cambiarFavorito = async () => {
     if (!documento || !auth.currentUser || cambiandoFavorito) return;
     try {
@@ -245,8 +319,10 @@ export default function DetalleDocumento() {
                 <Text style={styles.enlace}>Compartir</Text>
               </Pressable>
               <Text style={styles.separador}>·</Text>
-              <Pressable onPress={() => avisoPendiente("Guardar copia")}>
-                <Text style={styles.enlace}>Guardar copia</Text>
+              <Pressable onPress={guardarCopia} disabled={exportando}>
+                <Text style={[styles.enlace, exportando && styles.accionDeshabilitada]}>
+                  {exportando ? "Guardando..." : "Guardar copia"}
+                </Text>
               </Pressable>
               <Text style={styles.separador}>·</Text>
               <Pressable
@@ -354,6 +430,7 @@ const styles = StyleSheet.create({
   },
   separador: { color: "#7B8290" },
   enlace: { fontSize: 13, fontWeight: "bold", color: "#168B91" },
+  accionDeshabilitada: { opacity: 0.6 },
   favoritoBoton: {
     marginTop: 23, paddingVertical: 11, borderRadius: 10,
     backgroundColor: "#FFF2F5", borderWidth: 1, borderColor: "#DC6485",
