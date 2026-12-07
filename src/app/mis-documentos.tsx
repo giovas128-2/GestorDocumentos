@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
@@ -23,10 +23,16 @@ type Documento = {
   fecha: number;
   nombreLocal: string;
   favorito: boolean;
+  categoria: string;
 };
 
 export default function MisDocumentos() {
   const router = useRouter();
+  const { categoria: categoriaParametro } = useLocalSearchParams<{ categoria?: string }>();
+  const filtroCategoria = typeof categoriaParametro === "string" &&
+    ["Trabajo", "Personal", "Escolar"].includes(categoriaParametro)
+      ? categoriaParametro
+      : "";
 
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -64,6 +70,7 @@ export default function MisDocumentos() {
             fecha: datos.creadoEn?.toMillis?.() ?? 0,
             nombreLocal: datos.nombreLocal ?? "",
             favorito: datos.favorito === true,
+            categoria: String(datos.categoria ?? "Sin categoría"),
           };
         });
 
@@ -81,9 +88,11 @@ export default function MisDocumentos() {
     return cancelar;
   }, []);
 
-  const ordenados = [...documentos].sort((a, b) =>
-    orden === "fecha" ? b.fecha - a.fecha : a.nombre.localeCompare(b.nombre),
-  );
+  const ordenados = documentos
+    .filter((item) => !filtroCategoria || item.categoria === filtroCategoria)
+    .sort((a, b) =>
+      orden === "fecha" ? b.fecha - a.fecha : a.nombre.localeCompare(b.nombre)
+    );
 
   const formatoTamano = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -191,6 +200,14 @@ export default function MisDocumentos() {
         style={styles.scroll}
         contentContainerStyle={styles.contenido}
       >
+        {filtroCategoria ? (
+          <View style={styles.filtroActivo}>
+            <Text style={styles.filtroTexto}>Categoría: {filtroCategoria}</Text>
+            <Pressable onPress={() => router.replace("/mis-documentos")}>
+              <Text style={styles.quitarFiltro}>Ver todos ×</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <Pressable
           style={styles.accesoPapelera}
           onPress={() => router.push("/papelera")}
@@ -216,7 +233,9 @@ export default function MisDocumentos() {
         ) : ordenados.length === 0 ? (
           <View style={styles.vacio}>
             <Text style={styles.iconoVacio}>▤</Text>
-            <Text style={styles.textoVacio}>Todavía no tienes documentos</Text>
+            <Text style={styles.textoVacio}>
+              {filtroCategoria ? "No hay documentos en esta categoría" : "Todavía no tienes documentos"}
+            </Text>
             <Text style={styles.subtexto}>
               Tus archivos aparecerán aquí cuando los subas.
             </Text>
@@ -348,6 +367,13 @@ const styles = StyleSheet.create({
     paddingTop: 25,
     paddingBottom: 40,
   },
+  filtroActivo: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+    backgroundColor: "#EDF8F8", borderRadius: 9,
+    paddingHorizontal: 12, paddingVertical: 12, marginBottom: 10,
+  },
+  filtroTexto: { color: "#253247", fontWeight: "bold", fontSize: 13 },
+  quitarFiltro: { color: "#168B91", fontWeight: "bold", fontSize: 13 },
   accesoPapelera: {
     alignSelf: "flex-end", marginBottom: 17, padding: 8,
   },
