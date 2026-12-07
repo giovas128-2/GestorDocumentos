@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -22,6 +22,7 @@ type Documento = {
   tamanoBytes: number;
   fecha: number;
   nombreLocal: string;
+  favorito: boolean;
 };
 
 export default function MisDocumentos() {
@@ -31,6 +32,7 @@ export default function MisDocumentos() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [orden, setOrden] = useState<"fecha" | "nombre">("fecha");
+  const [actualizandoFavorito, setActualizandoFavorito] = useState<string | null>(null);
 
   useEffect(() => {
     const uid = auth.currentUser?.uid;
@@ -59,6 +61,7 @@ export default function MisDocumentos() {
             tamanoBytes: datos.tamanoBytes ?? 0,
             fecha: datos.creadoEn?.toMillis?.() ?? 0,
             nombreLocal: datos.nombreLocal ?? "",
+            favorito: datos.favorito === true,
           };
         });
 
@@ -89,6 +92,25 @@ export default function MisDocumentos() {
 
   const proximamente = (funcion: string) => {
     Alert.alert(funcion, "Implementaremos esta función próximamente.");
+  };
+
+  const cambiarFavorito = async (documento: Documento) => {
+    if (!auth.currentUser || actualizandoFavorito) return;
+    try {
+      setActualizandoFavorito(documento.id);
+      await updateDoc(doc(db, "documentos", documento.id), {
+        favorito: !documento.favorito,
+      });
+    } catch (error: any) {
+      Alert.alert(
+        "No se pudo cambiar el favorito",
+        error?.code === "permission-denied"
+          ? "Revisa las reglas de actualización de Firestore."
+          : "Revisa tu conexión e inténtalo nuevamente.",
+      );
+    } finally {
+      setActualizandoFavorito(null);
+    }
   };
 
   // Los archivos originales solo existen en el dispositivo donde se guardaron.
@@ -218,8 +240,16 @@ export default function MisDocumentos() {
                 <Text style={styles.accion}>Abrir ›</Text>
               </Pressable>
 
-              <Pressable onPress={() => proximamente("Favoritos")}>
-                <Text style={styles.estrella}>☆</Text>
+              <Pressable
+                hitSlop={10}
+                disabled={actualizandoFavorito !== null}
+                onPress={() => cambiarFavorito(documento)}
+              >
+                <Text style={styles.estrella}>
+                  {actualizandoFavorito === documento.id
+                    ? "…"
+                    : documento.favorito ? "★" : "☆"}
+                </Text>
               </Pressable>
             </View>
           ))
@@ -242,6 +272,8 @@ export default function MisDocumentos() {
                 router.replace("/inicio");
               } else if (item.nombre === "Subir") {
                 router.push("/subir-documento");
+              } else if (item.nombre === "Favoritos") {
+                router.push("/favoritos");
               } else if (item.nombre !== "Docs") {
                 proximamente(item.nombre);
               }
