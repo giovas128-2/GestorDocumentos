@@ -301,6 +301,8 @@ export default function MisDocumentos() {
                 router.push("/subir-documento");
               } else if (item.nombre === "Favoritos") {
                 router.push("/favoritos");
+              } else if (item.nombre === "Perfil") {
+                router.push("/perfil");
               } else if (item.nombre !== "Docs") {
                 proximamente(item.nombre);
               }
