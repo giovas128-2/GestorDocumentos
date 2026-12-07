@@ -8,6 +8,7 @@ import {
     initializeAuth,
 } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { Platform } from "react-native";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBbinF1NvV8L_ndW4W6tQiE1kzEhM39hsE",
@@ -22,18 +23,24 @@ const firebaseConfig = {
 // Inicializar Firebase
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-// Configurar autenticación persistente
+// En las compilaciones web/servidor de Expo Router, Firebase resuelve
+// el módulo web de Auth, que no contiene getReactNativePersistence.
+// Solo Android/iOS deben usar AsyncStorage para persistir la sesión.
 let auth: Auth;
 
-try {
-  auth = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage),
-  });
-} catch (error: any) {
-  if (error.code === "auth/already-initialized") {
-    auth = getAuth(app);
-  } else {
-    throw error;
+if (Platform.OS === "web") {
+  auth = getAuth(app);
+} else {
+  try {
+    auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage),
+    });
+  } catch (error: any) {
+    if (error.code === "auth/already-initialized") {
+      auth = getAuth(app);
+    } else {
+      throw error;
+    }
   }
 }
 
