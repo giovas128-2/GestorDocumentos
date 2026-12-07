@@ -1,4 +1,6 @@
 import { useRouter } from "expo-router";
+import { Directory, File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import {
@@ -89,6 +91,68 @@ export default function MisDocumentos() {
     Alert.alert(funcion, "Implementaremos esta función próximamente.");
   };
 
+  // Los archivos originales solo existen en el dispositivo donde se guardaron.
+  const abrirDocumento = async (documento: Documento) => {
+    const usuario = auth.currentUser;
+    if (!usuario) {
+      Alert.alert("Sesión requerida", "Inicia sesión para abrir tus archivos.");
+      return;
+    }
+
+    const extension = documento.tipo.toLowerCase();
+    const tipos: Record<string, string> = {
+      pdf: "application/pdf",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    };
+
+    // Solo se permite abrir el nombre local generado por nuestra app.
+    const nombreEsperado = `${documento.id}.${extension}`;
+    if (!tipos[extension] || documento.nombreLocal !== nombreEsperado) {
+      Alert.alert("Archivo no disponible", "El documento no tiene una copia local válida.");
+      return;
+    }
+
+    const carpeta = new Directory(Paths.document, "docunormas", usuario.uid);
+    const archivo = new File(carpeta, nombreEsperado);
+
+    if (!archivo.exists) {
+      Alert.alert(
+        "Archivo no encontrado",
+        "Sus datos están en Firebase, pero el archivo original no está en este celular.",
+      );
+      return;
+    }
+
+    const mimeType = tipos[extension];
+
+    try {
+      // Android usa una aplicación instalada compatible con el formato.
+      if (await archivo.canPreview({ mimeType })) {
+        try {
+          await archivo.preview({ title: documento.nombre, mimeType });
+          return;
+        } catch (error) {
+          console.warn("No se pudo previsualizar; se intentará compartir:", error);
+        }
+      }
+
+      // Si no hay visor directo, ofrecer las aplicaciones disponibles.
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(archivo.uri, {
+          mimeType,
+          dialogTitle: "Abrir o compartir documento",
+        });
+      } else {
+        Alert.alert("Sin visor disponible", "Instala una aplicación compatible con este archivo.");
+      }
+    } catch (error) {
+      console.warn("No se pudo abrir el archivo local:", error);
+      Alert.alert("Error", "No se pudo abrir o compartir el documento.");
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -141,7 +205,7 @@ export default function MisDocumentos() {
                 </Text>
               </View>
 
-              <Pressable onPress={() => proximamente("Abrir documento")}>
+              <Pressable onPress={() => abrirDocumento(documento)}>
                 <Text style={styles.accion}>Abrir ›</Text>
               </Pressable>
 
@@ -167,6 +231,8 @@ export default function MisDocumentos() {
             onPress={() => {
               if (item.nombre === "Inicio") {
                 router.replace("/inicio");
+              } else if (item.nombre === "Subir") {
+                router.push("/subir-documento");
               } else if (item.nombre !== "Docs") {
                 proximamente(item.nombre);
               }
