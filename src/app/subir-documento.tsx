@@ -100,9 +100,7 @@ export default function SubirDocumento() {
     }
   };
 
-  const navegarDesdeSubir = (
-    destino: "/inicio" | "/mis-documentos" | "/favoritos" | "/perfil",
-  ) => {
+  const confirmarSalida = (salir: () => void) => {
     if (guardando) return;
 
     if (archivo !== null || nombre.trim().length > 0) {
@@ -111,14 +109,18 @@ export default function SubirDocumento() {
         "Si sales ahora, perderás los cambios que no hayas guardado.",
         [
           { text: "Cancelar", style: "cancel" },
-          { text: "Salir", onPress: () => router.replace(destino) },
+          { text: "Salir", onPress: salir },
         ],
       );
       return;
     }
 
-    router.replace(destino);
+    salir();
   };
+
+  const navegarDesdeSubir = (
+    destino: "/inicio" | "/mis-documentos" | "/favoritos" | "/perfil",
+  ) => confirmarSalida(() => router.replace(destino));
 
   const guardarDocumento = async () => {
     if (guardando) return;
@@ -228,7 +230,7 @@ export default function SubirDocumento() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()}>
+        <Pressable onPress={() => confirmarSalida(() => router.back())}>
           <Text style={styles.flecha}>‹</Text>
         </Pressable>
 
