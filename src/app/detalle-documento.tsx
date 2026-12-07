@@ -62,6 +62,9 @@ export default function DetalleDocumento() {
           if (datos.usuarioId !== usuario.uid) {
             setDocumento(null);
             setError("No tienes permiso para consultar este documento.");
+          } else if (datos.eliminado === true) {
+            setDocumento(null);
+            setError("El documento está en la papelera. Puedes restaurarlo desde allí.");
           } else {
             setDocumento({
               id: registro.id,
@@ -257,7 +260,14 @@ export default function DetalleDocumento() {
                 <Text style={styles.enlace}>Editar</Text>
               </Pressable>
               <Text style={styles.separador}>·</Text>
-              <Pressable onPress={() => avisoPendiente("Eliminar")}>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/confirmar-eliminar",
+                    params: { id: documento.id },
+                  })
+                }
+              >
                 <Text style={styles.enlace}>Eliminar</Text>
               </Pressable>
             </View>
