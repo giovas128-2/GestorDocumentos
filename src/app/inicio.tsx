@@ -44,7 +44,14 @@ export default function Inicio() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={() => proximamente("Menú")}>
+        <Pressable
+          onPress={() =>
+            Alert.alert("Menú", "Docunormas", [
+              { text: "Papelera", onPress: () => router.push("/papelera") },
+              { text: "Cancelar", style: "cancel" },
+            ])
+          }
+        >
           <Text style={styles.menu}>☰</Text>
         </Pressable>
 
