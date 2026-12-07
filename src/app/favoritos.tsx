@@ -46,7 +46,9 @@ export default function Favoritos() {
       consulta,
       (resultado) => {
         setDocumentos(
-          resultado.docs.map((registro) => {
+          resultado.docs
+            .filter((registro) => registro.data().eliminado !== true)
+            .map((registro) => {
             const datos = registro.data();
             return {
               id: registro.id,
