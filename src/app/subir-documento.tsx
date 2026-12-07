@@ -172,6 +172,8 @@ export default function SubirDocumento() {
         tamanoBytes: archivo.tamano,
         nombreLocal: nombreLocal,
         almacenamiento: "local",
+        favorito: false,
+        descripcion: "",
         creadoEn: serverTimestamp(),
       });
 
