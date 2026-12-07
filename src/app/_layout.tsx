@@ -44,6 +44,7 @@ export default function RootLayout() {
         <Stack.Protected guard={!!usuario} redirectTo="/iniciar-sesion">
           <Stack.Screen name="inicio" />
           <Stack.Screen name="mis-documentos" />
+          <Stack.Screen name="detalle-documento" />
           <Stack.Screen name="subir-documento" />
         </Stack.Protected>
       </Stack>
