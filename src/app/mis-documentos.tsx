@@ -194,7 +194,15 @@ export default function MisDocumentos() {
         ) : (
           ordenados.map((documento) => (
             <View key={documento.id} style={styles.tarjeta}>
-              <View style={styles.info}>
+              <Pressable
+                style={styles.info}
+                onPress={() =>
+                  router.push({
+                    pathname: "/detalle-documento",
+                    params: { id: documento.id },
+                  })
+                }
+              >
                 <Text style={styles.nombre} numberOfLines={1}>
                   {documento.nombre}
                 </Text>
@@ -203,7 +211,8 @@ export default function MisDocumentos() {
                   {documento.tipo.toUpperCase()} ·{" "}
                   {formatoTamano(documento.tamanoBytes)}
                 </Text>
-              </View>
+                <Text style={styles.verDetalle}>Ver detalles ›</Text>
+              </Pressable>
 
               <Pressable onPress={() => abrirDocumento(documento)}>
                 <Text style={styles.accion}>Abrir ›</Text>
@@ -328,6 +337,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#7B8290",
     marginTop: 5,
+  },
+  verDetalle: {
+    marginTop: 6,
+    fontSize: 12,
+    color: "#168B91",
   },
   accion: {
     color: "#168B91",
