@@ -51,7 +51,9 @@ export default function MisDocumentos() {
     const cancelar = onSnapshot(
       consulta,
       (resultado) => {
-        const archivos: Documento[] = resultado.docs.map((registro) => {
+        const archivos: Documento[] = resultado.docs
+          .filter((registro) => registro.data().eliminado !== true)
+          .map((registro) => {
           const datos = registro.data();
 
           return {
@@ -189,6 +191,12 @@ export default function MisDocumentos() {
         style={styles.scroll}
         contentContainerStyle={styles.contenido}
       >
+        <Pressable
+          style={styles.accesoPapelera}
+          onPress={() => router.push("/papelera")}
+        >
+          <Text style={styles.accesoPapeleraTexto}>♻  Abrir papelera ›</Text>
+        </Pressable>
         <Pressable
           onPress={() => setOrden(orden === "fecha" ? "nombre" : "fecha")}
         >
@@ -340,6 +348,10 @@ const styles = StyleSheet.create({
     paddingTop: 25,
     paddingBottom: 40,
   },
+  accesoPapelera: {
+    alignSelf: "flex-end", marginBottom: 17, padding: 8,
+  },
+  accesoPapeleraTexto: { color: "#168B91", fontWeight: "bold", fontSize: 14 },
   orden: {
     fontSize: 14,
     color: "#687386",
