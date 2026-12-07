@@ -100,6 +100,26 @@ export default function SubirDocumento() {
     }
   };
 
+  const navegarDesdeSubir = (
+    destino: "/inicio" | "/mis-documentos" | "/favoritos" | "/perfil",
+  ) => {
+    if (guardando) return;
+
+    if (archivo !== null || nombre.trim().length > 0) {
+      Alert.alert(
+        "Salir de la subida",
+        "Si sales ahora, perderás los cambios que no hayas guardado.",
+        [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Salir", onPress: () => router.replace(destino) },
+        ],
+      );
+      return;
+    }
+
+    router.replace(destino);
+  };
+
   const guardarDocumento = async () => {
     if (guardando) return;
 
@@ -283,6 +303,31 @@ export default function SubirDocumento() {
           registrará en Firebase.
         </Text>
       </ScrollView>
+
+      <View style={styles.navegacion}>
+        <Pressable style={styles.tab} onPress={() => navegarDesdeSubir("/inicio")}>
+          <Text style={styles.tabIcono}>⌂</Text>
+          <Text style={styles.tabTexto}>Inicio</Text>
+        </Pressable>
+        <Pressable style={styles.tab} onPress={() => navegarDesdeSubir("/mis-documentos")}>
+          <Text style={styles.tabIcono}>▣</Text>
+          <Text style={styles.tabTexto}>Docs</Text>
+        </Pressable>
+        <View style={styles.tab}>
+          <View style={styles.iconoSubir}>
+            <Text style={styles.simboloSubir}>+</Text>
+          </View>
+          <Text style={[styles.tabTexto, styles.tabActivo]}>Subir</Text>
+        </View>
+        <Pressable style={styles.tab} onPress={() => navegarDesdeSubir("/favoritos")}>
+          <Text style={styles.tabIcono}>★</Text>
+          <Text style={styles.tabTexto}>Favoritos</Text>
+        </Pressable>
+        <Pressable style={styles.tab} onPress={() => navegarDesdeSubir("/perfil")}>
+          <Text style={styles.tabIcono}>●</Text>
+          <Text style={styles.tabTexto}>Perfil</Text>
+        </Pressable>
+      </View>
     </SafeAreaView>
   );
 }
@@ -419,4 +464,24 @@ const styles = StyleSheet.create({
     marginTop: 18,
     lineHeight: 19,
   },
+  navegacion: {
+    height: 70,
+    backgroundColor: "#F2FAFA",
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderColor: "#E5E9EB",
+  },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center" },
+  tabIcono: { fontSize: 22, color: "#253247" },
+  tabTexto: { fontSize: 11, color: "#687386", marginTop: 2 },
+  tabActivo: { color: "#168B91", fontWeight: "bold" },
+  iconoSubir: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#21A7AB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  simboloSubir: { fontSize: 26, color: "#FFFFFF" },
 });
