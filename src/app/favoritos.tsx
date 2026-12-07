@@ -166,7 +166,7 @@ export default function Favoritos() {
           <Text style={styles.iconoTab}>★</Text>
           <Text style={[styles.tabNombre, styles.activo]}>Favoritos</Text>
         </View>
-        <Pressable style={styles.tab} onPress={() => Alert.alert("Perfil", "Lo desarrollaremos después.")}>
+        <Pressable style={styles.tab} onPress={() => router.push("/perfil")}>
           <Text style={styles.iconoTab}>●</Text>
           <Text style={styles.tabNombre}>Perfil</Text>
         </Pressable>
