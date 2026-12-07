@@ -72,3 +72,55 @@ La **eliminación automática después de 30 días todavía NO está implementad
 Al eliminar definitivamente, primero se elimina el registro en Firestore y después se intenta borrar el archivo del **celular actual**. Si la copia local ya no existe, o falla su limpieza, puede quedar información o un archivo sin sincronizar. **No hay sincronización de archivos entre dispositivos.** No pruebes la eliminación definitiva con tu única copia importante.
 
 Documentación de reglas y validación de campos: https://firebase.google.com/docs/firestore/security/rules-fields
+
+---
+
+## Reglas adicionales para editar el perfil de usuario
+
+La pantalla **Perfil** ya puede leer `usuarios/{uid}` con las reglas existentes. Para que la pantalla **Editar perfil** pueda cambiar `nombreCompleto` y `matricula`, debes actualizar **solo** el bloque `match /usuarios/{uid}` dentro de `match /databases/{database}/documents`:
+
+```javascript
+match /usuarios/{uid} {
+  allow get: if request.auth != null
+    && request.auth.uid == uid;
+
+  allow create: if request.auth != null
+    && request.auth.uid == uid
+    && request.resource.data.uid == uid
+    && request.resource.data.correo == request.auth.token.email;
+
+  // Un usuario puede cambiar únicamente su nombre y matrícula.
+  // La app no modifica el correo de Authentication ni el UID.
+  allow update: if request.auth != null
+    && request.auth.uid == uid
+    && resource.data.uid == uid
+    && request.resource.data.uid == uid
+    && resource.data.correo == request.auth.token.email
+    && request.resource.data.correo == resource.data.correo
+    && request.resource.data.diff(resource.data).affectedKeys()
+      .hasOnly(['nombreCompleto', 'matricula', 'actualizadoEn'])
+    && request.resource.data.nombreCompleto is string
+    && request.resource.data.nombreCompleto.size() >= 2
+    && request.resource.data.nombreCompleto.size() <= 100
+    && request.resource.data.matricula is string
+    && request.resource.data.matricula.size() >= 1
+    && request.resource.data.matricula.size() <= 30
+    && request.resource.data.get('actualizadoEn', request.time) is timestamp;
+
+  allow list, delete: if false;
+}
+```
+
+**No borres las reglas de `documentos` ni las demás colecciones.** Si tus reglas publicadas ya son distintas de estas, conserva los permisos que necesites antes de integrar el nuevo bloque.
+
+Prueba en este orden:
+
+1. En la app abre **Perfil**, confirma tu nombre, matrícula y correo.
+2. Pulsa **Editar perfil** y cambia únicamente el nombre o la matrícula.
+3. Comprueba en **Firebase Console → Firestore → usuarios → tu UID** que los campos se actualizaron.
+4. Regresa a Perfil y verifica que los datos aparezcan correctamente.
+5. Prueba **Cambiar contraseña**; debe enviar un correo de recuperación sin modificar los demás datos del usuario.
+
+La opción `Cambiar contraseña` utiliza **Firebase Authentication**; no requiere modificar las reglas de Firestore. La contraseña nunca se escribe ni se guarda en la colección `usuarios`.
+
+Almacenamiento: los archivos originales continúan en el **celular**, mientras que la información del perfil y documentos permanece en Firestore.
