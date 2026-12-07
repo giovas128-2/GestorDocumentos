@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -29,6 +29,7 @@ export default function Inicio() {
   const [documentos, setDocumentos] = useState<DocumentoInicio[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [inicialPerfil, setInicialPerfil] = useState("N");
   const router = useRouter();
 
   useEffect(() => {
@@ -74,6 +75,25 @@ export default function Inicio() {
     return cancelar;
   }, []);
 
+  // Mostrar la inicial real del nombre, actualizada cuando se edite el perfil.
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    const cancelar = onSnapshot(
+      doc(db, "usuarios", uid),
+      (registro) => {
+        const nombre = String(registro.data()?.nombreCompleto ?? "").trim();
+        setInicialPerfil(nombre.charAt(0).toUpperCase() || "N");
+      },
+      (err) => {
+        console.warn("No se pudo obtener la inicial del perfil:", err.code);
+      },
+    );
+
+    return cancelar;
+  }, []);
+
   const ordenados = [...documentos].sort((a, b) => b.fecha - a.fecha);
   const termino = busqueda.trim().toLocaleLowerCase();
   const visibles = termino
@@ -111,7 +131,7 @@ export default function Inicio() {
         <Text style={styles.headerTitulo}>Inicio</Text>
 
         <Pressable style={styles.avatar} onPress={() => router.push("/perfil")}>
-          <Text style={styles.avatarTexto}>N</Text>
+          <Text style={styles.avatarTexto}>{inicialPerfil}</Text>
         </Pressable>
       </View>
 
