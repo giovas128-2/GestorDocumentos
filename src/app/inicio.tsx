@@ -144,7 +144,7 @@ export default function Inicio() {
           onChangeText={setBusqueda}
         />
 
-         <Text style={styles.tituloSeccion}>Categorías</Text>
+        <Text style={styles.tituloSeccion}>Categorías</Text>
 
         <View style={styles.categorias}>
           {categorias.map((categoria) => (
