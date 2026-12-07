@@ -122,6 +122,8 @@ export default function Inicio() {
                 router.push("/mis-documentos");
               } else if (item.nombre === "Subir") {
                 router.push("/subir-documento");
+              } else if (item.nombre === "Favoritos") {
+                router.push("/favoritos");
               } else if (item.nombre !== "Inicio") {
                 proximamente(item.nombre);
               }
