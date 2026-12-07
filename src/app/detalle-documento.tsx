@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -24,6 +24,8 @@ type Documento = {
   categoria: string;
   tamanoBytes: number;
   fecha: number;
+  descripcion: string;
+  favorito: boolean;
 };
 
 const TIPOS: Record<string, string> = {
@@ -39,6 +41,7 @@ export default function DetalleDocumento() {
   const [documento, setDocumento] = useState<Documento | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [cambiandoFavorito, setCambiandoFavorito] = useState(false);
 
   useEffect(() => {
     const usuario = auth.currentUser;
@@ -69,6 +72,8 @@ export default function DetalleDocumento() {
               categoria: datos.categoria ?? "Sin categoría",
               tamanoBytes: datos.tamanoBytes ?? 0,
               fecha: datos.creadoEn?.toMillis?.() ?? 0,
+              descripcion: datos.descripcion ?? "",
+              favorito: datos.favorito === true,
             });
             setError("");
           }
@@ -150,6 +155,25 @@ export default function DetalleDocumento() {
     }
   };
 
+  const cambiarFavorito = async () => {
+    if (!documento || !auth.currentUser || cambiandoFavorito) return;
+    try {
+      setCambiandoFavorito(true);
+      await updateDoc(doc(db, "documentos", documento.id), {
+        favorito: !documento.favorito,
+      });
+    } catch (error: any) {
+      Alert.alert(
+        "No se pudo actualizar",
+        error?.code === "permission-denied"
+          ? "Revisa las reglas de actualización de Firestore."
+          : "Comprueba tu conexión e inténtalo de nuevo.",
+      );
+    } finally {
+      setCambiandoFavorito(false);
+    }
+  };
+
   const avisoPendiente = (accion: string) =>
     Alert.alert(accion, "Esta función se habilitará en una siguiente etapa.");
 
@@ -202,6 +226,11 @@ export default function DetalleDocumento() {
               <Text style={styles.secundario}>
                 Tamaño: {tamano(documento.tamanoBytes)}
               </Text>
+              {documento.descripcion ? (
+                <Text style={styles.secundario}>
+                  Descripción: {documento.descripcion}
+                </Text>
+              ) : null}
             </View>
 
             <Pressable style={styles.boton} onPress={abrir}>
@@ -217,7 +246,14 @@ export default function DetalleDocumento() {
                 <Text style={styles.enlace}>Guardar copia</Text>
               </Pressable>
               <Text style={styles.separador}>·</Text>
-              <Pressable onPress={() => avisoPendiente("Editar")}>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/editar-documento",
+                    params: { id: documento.id },
+                  })
+                }
+              >
                 <Text style={styles.enlace}>Editar</Text>
               </Pressable>
               <Text style={styles.separador}>·</Text>
@@ -225,6 +261,17 @@ export default function DetalleDocumento() {
                 <Text style={styles.enlace}>Eliminar</Text>
               </Pressable>
             </View>
+            <Pressable
+              style={styles.favoritoBoton}
+              onPress={cambiarFavorito}
+              disabled={cambiandoFavorito}
+            >
+              <Text style={styles.favoritoTexto}>
+                {cambiandoFavorito
+                  ? "Actualizando..."
+                  : documento.favorito ? "★ Quitar de favoritos" : "☆ Añadir a favoritos"}
+              </Text>
+            </Pressable>
             <Text style={styles.nota}>
               Archivo original guardado en este celular; información en Firebase.
             </Text>
@@ -247,7 +294,7 @@ export default function DetalleDocumento() {
           </View>
           <Text style={styles.tabTexto}>Subir</Text>
         </Pressable>
-        <Pressable style={styles.tab} onPress={() => avisoPendiente("Favoritos")}>
+        <Pressable style={styles.tab} onPress={() => router.push("/favoritos")}>
           <Text style={styles.tabIcono}>★</Text>
           <Text style={styles.tabTexto}>Favoritos</Text>
         </Pressable>
@@ -297,6 +344,12 @@ const styles = StyleSheet.create({
   },
   separador: { color: "#7B8290" },
   enlace: { fontSize: 13, fontWeight: "bold", color: "#168B91" },
+  favoritoBoton: {
+    marginTop: 23, paddingVertical: 11, borderRadius: 10,
+    backgroundColor: "#FFF2F5", borderWidth: 1, borderColor: "#DC6485",
+    alignItems: "center",
+  },
+  favoritoTexto: { color: "#168B91", fontSize: 14, fontWeight: "bold" },
   nota: { color: "#7B8290", fontSize: 12, textAlign: "center", marginTop: 27 },
   navegacion: {
     height: 70, backgroundColor: "#F2FAFA", flexDirection: "row",
