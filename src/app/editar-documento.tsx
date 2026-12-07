@@ -42,7 +42,7 @@ export default function EditarDocumento() {
       try {
         const registro = await getDoc(doc(db, "documentos", id));
         if (!activo) return;
-        if (!registro.exists() || registro.data().usuarioId !== usuario.uid) {
+        if (!registro.exists() || registro.data().usuarioId !== usuario.uid || registro.data().eliminado === true) {
           setError("No tienes acceso a este documento.");
           return;
         }
@@ -95,7 +95,7 @@ export default function EditarDocumento() {
       setGuardando(true);
       const referencia = doc(db, "documentos", id);
       const registro = await getDoc(referencia);
-      if (!registro.exists() || registro.data().usuarioId !== auth.currentUser.uid) {
+      if (!registro.exists() || registro.data().usuarioId !== auth.currentUser.uid || registro.data().eliminado === true) {
         Alert.alert("Acceso denegado", "No puedes editar este documento.");
         return;
       }
