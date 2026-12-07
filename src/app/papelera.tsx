@@ -310,8 +310,8 @@ export default function Papelera() {
         <Pressable style={styles.tab} onPress={() => router.push("/favoritos")}>
           <Text style={styles.iconoTab}>★</Text><Text style={styles.tabTexto}>Favoritos</Text>
         </Pressable>
-        <Pressable style={styles.tab} onPress={() => router.push("/papelera")}>
-          <Text style={styles.iconoTab}>♻</Text><Text style={[styles.tabTexto, styles.activo]}>Papelera</Text>
+        <Pressable style={styles.tab} onPress={() => router.push("/perfil")}>
+          <Text style={styles.iconoTab}>●</Text><Text style={styles.tabTexto}>Perfil</Text>
         </Pressable>
       </View>
     </SafeAreaView>
