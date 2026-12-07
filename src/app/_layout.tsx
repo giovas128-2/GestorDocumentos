@@ -46,6 +46,8 @@ export default function RootLayout() {
           <Stack.Screen name="mis-documentos" />
           <Stack.Screen name="detalle-documento" />
           <Stack.Screen name="editar-documento" />
+          <Stack.Screen name="confirmar-eliminar" />
+          <Stack.Screen name="papelera" />
           <Stack.Screen name="favoritos" />
           <Stack.Screen name="subir-documento" />
         </Stack.Protected>
