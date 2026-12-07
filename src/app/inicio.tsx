@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import { signOut } from "firebase/auth";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import {
@@ -95,22 +94,6 @@ export default function Inicio() {
     );
   };
 
-  const cerrarSesion = () => {
-    Alert.alert("Cerrar sesión", "¿Deseas salir de Docunormas?", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Cerrar sesión",
-        onPress: async () => {
-          try {
-            await signOut(auth);
-          } catch {
-            Alert.alert("Error", "No se pudo cerrar sesión.");
-          }
-        },
-      },
-    ]);
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -127,7 +110,7 @@ export default function Inicio() {
 
         <Text style={styles.headerTitulo}>Inicio</Text>
 
-        <Pressable style={styles.avatar} onPress={cerrarSesion}>
+        <Pressable style={styles.avatar} onPress={() => router.push("/perfil")}>
           <Text style={styles.avatarTexto}>N</Text>
         </Pressable>
       </View>
@@ -252,6 +235,8 @@ export default function Inicio() {
                 router.push("/subir-documento");
               } else if (item.nombre === "Favoritos") {
                 router.push("/favoritos");
+              } else if (item.nombre === "Perfil") {
+                router.push("/perfil");
               } else if (item.nombre !== "Inicio") {
                 proximamente(item.nombre);
               }
