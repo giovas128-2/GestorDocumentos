@@ -1,18 +1,54 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { auth } from "../services/firebase";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+export default function RootLayout() {
+  const [usuario, setUsuario] = useState<User | null>(null);
+  const [verificando, setVerificando] = useState(true);
 
-SplashScreen.preventAutoHideAsync();
+  useEffect(() => {
+    const cancelar = onAuthStateChanged(auth, (user) => {
+      setUsuario(user);
+      setVerificando(false);
+    });
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+    return cancelar;
+  }, []);
+
+  if (verificando) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#FFFFFF",
+        }}
+      >
+        <ActivityIndicator size="large" color="#21A7AB" />
+      </View>
+    );
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="iniciar-sesion" />
+        <Stack.Screen name="crear-cuenta" />
+        <Stack.Screen name="recuperar-contrasena" />
+
+        <Stack.Protected guard={!!usuario} redirectTo="/iniciar-sesion">
+          <Stack.Screen name="inicio" />
+          <Stack.Screen name="mis-documentos" />
+          <Stack.Screen name="subir-documento" />
+        </Stack.Protected>
+      </Stack>
+
+      <StatusBar style="dark" />
+    </>
   );
 }

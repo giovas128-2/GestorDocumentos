@@ -1,0 +1,341 @@
+import { useRouter } from "expo-router";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { auth, db } from "../services/firebase";
+
+type Documento = {
+  id: string;
+  nombre: string;
+  tipo: string;
+  tamanoBytes: number;
+  fecha: number;
+  nombreLocal: string;
+};
+
+export default function MisDocumentos() {
+  const router = useRouter();
+
+  const [documentos, setDocumentos] = useState<Documento[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+  const [orden, setOrden] = useState<"fecha" | "nombre">("fecha");
+
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+
+    if (!uid) {
+      setError("No hay una sesión activa.");
+      setCargando(false);
+      return;
+    }
+
+    const consulta = query(
+      collection(db, "documentos"),
+      where("usuarioId", "==", uid),
+    );
+
+    const cancelar = onSnapshot(
+      consulta,
+      (resultado) => {
+        const archivos: Documento[] = resultado.docs.map((registro) => {
+          const datos = registro.data();
+
+          return {
+            id: registro.id,
+            nombre: datos.nombre ?? "Sin nombre",
+            tipo: datos.tipo ?? "ARCHIVO",
+            tamanoBytes: datos.tamanoBytes ?? 0,
+            fecha: datos.creadoEn?.toMillis?.() ?? 0,
+            nombreLocal: datos.nombreLocal ?? "",
+          };
+        });
+
+        setDocumentos(archivos);
+        setError("");
+        setCargando(false);
+      },
+      (err) => {
+        console.error("Error al consultar documentos:", err);
+        setError("No se pudieron cargar los documentos.");
+        setCargando(false);
+      },
+    );
+
+    return cancelar;
+  }, []);
+
+  const ordenados = [...documentos].sort((a, b) =>
+    orden === "fecha" ? b.fecha - a.fecha : a.nombre.localeCompare(b.nombre),
+  );
+
+  const formatoTamano = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const proximamente = (funcion: string) => {
+    Alert.alert(funcion, "Implementaremos esta función próximamente.");
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()}>
+          <Text style={styles.flecha}>‹</Text>
+        </Pressable>
+
+        <Text style={styles.titulo}>Mis documentos</Text>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.contenido}
+      >
+        <Pressable
+          onPress={() => setOrden(orden === "fecha" ? "nombre" : "fecha")}
+        >
+          <Text style={styles.orden}>
+            Ordenar: {orden === "fecha" ? "Fecha" : "Nombre"} ▼
+          </Text>
+        </Pressable>
+
+        {cargando ? (
+          <ActivityIndicator
+            size="large"
+            color="#21A7AB"
+            style={{ marginTop: 50 }}
+          />
+        ) : error ? (
+          <Text style={styles.mensaje}>{error}</Text>
+        ) : ordenados.length === 0 ? (
+          <View style={styles.vacio}>
+            <Text style={styles.iconoVacio}>▤</Text>
+            <Text style={styles.textoVacio}>Todavía no tienes documentos</Text>
+            <Text style={styles.subtexto}>
+              Tus archivos aparecerán aquí cuando los subas.
+            </Text>
+          </View>
+        ) : (
+          ordenados.map((documento) => (
+            <View key={documento.id} style={styles.tarjeta}>
+              <View style={styles.info}>
+                <Text style={styles.nombre} numberOfLines={1}>
+                  {documento.nombre}
+                </Text>
+
+                <Text style={styles.detalle}>
+                  {documento.tipo.toUpperCase()} ·{" "}
+                  {formatoTamano(documento.tamanoBytes)}
+                </Text>
+              </View>
+
+              <Pressable onPress={() => proximamente("Abrir documento")}>
+                <Text style={styles.accion}>Abrir ›</Text>
+              </Pressable>
+
+              <Pressable onPress={() => proximamente("Favoritos")}>
+                <Text style={styles.estrella}>☆</Text>
+              </Pressable>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      <View style={styles.navegacion}>
+        {[
+          { nombre: "Inicio", icono: "⌂" },
+          { nombre: "Docs", icono: "▣" },
+          { nombre: "Subir", icono: "+" },
+          { nombre: "Favoritos", icono: "★" },
+          { nombre: "Perfil", icono: "●" },
+        ].map((item) => (
+          <Pressable
+            key={item.nombre}
+            style={styles.tab}
+            onPress={() => {
+              if (item.nombre === "Inicio") {
+                router.replace("/inicio");
+              } else if (item.nombre !== "Docs") {
+                proximamente(item.nombre);
+              }
+            }}
+          >
+            <View
+              style={[
+                styles.iconoTab,
+                item.nombre === "Subir" && styles.iconoSubir,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.simbolo,
+                  item.nombre === "Subir" && styles.simboloSubir,
+                ]}
+              >
+                {item.icono}
+              </Text>
+            </View>
+
+            <Text
+              style={[
+                styles.nombreTab,
+                item.nombre === "Docs" && styles.activo,
+              ]}
+            >
+              {item.nombre}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  header: {
+    height: 80,
+    backgroundColor: "#E5F8F8",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 22,
+    gap: 20,
+  },
+  flecha: {
+    fontSize: 34,
+    color: "#253247",
+  },
+  titulo: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#253247",
+  },
+  scroll: {
+    flex: 1,
+  },
+  contenido: {
+    paddingHorizontal: 22,
+    paddingTop: 25,
+    paddingBottom: 40,
+  },
+  orden: {
+    fontSize: 14,
+    color: "#687386",
+    marginBottom: 20,
+  },
+  tarjeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFF2F5",
+    borderWidth: 1.5,
+    borderColor: "#DC6485",
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    paddingVertical: 15,
+    marginBottom: 12,
+    gap: 10,
+  },
+  info: {
+    flex: 1,
+  },
+  nombre: {
+    fontSize: 16,
+    color: "#253247",
+    fontWeight: "500",
+  },
+  detalle: {
+    fontSize: 12,
+    color: "#7B8290",
+    marginTop: 5,
+  },
+  accion: {
+    color: "#168B91",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  estrella: {
+    color: "#168B91",
+    fontSize: 23,
+  },
+  mensaje: {
+    textAlign: "center",
+    color: "#B34263",
+    marginTop: 45,
+  },
+  vacio: {
+    alignItems: "center",
+    marginTop: 90,
+    paddingHorizontal: 20,
+  },
+  iconoVacio: {
+    fontSize: 55,
+    color: "#21A7AB",
+    marginBottom: 15,
+  },
+  textoVacio: {
+    color: "#253247",
+    fontSize: 17,
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  subtexto: {
+    fontSize: 13,
+    color: "#7B8290",
+    textAlign: "center",
+    marginTop: 10,
+  },
+  navegacion: {
+    height: 70,
+    backgroundColor: "#F2FAFA",
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderColor: "#E5E9EB",
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconoTab: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconoSubir: {
+    backgroundColor: "#21A7AB",
+    borderRadius: 20,
+  },
+  simbolo: {
+    fontSize: 22,
+    color: "#253247",
+  },
+  simboloSubir: {
+    fontSize: 26,
+    color: "#FFFFFF",
+  },
+  nombreTab: {
+    fontSize: 11,
+    color: "#687386",
+    marginTop: 2,
+  },
+  activo: {
+    color: "#168B91",
+    fontWeight: "bold",
+  },
+});

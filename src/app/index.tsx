@@ -1,98 +1,125 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function Bienvenida() {
+  const router = useRouter();
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <View style={styles.logo}>
+          <Text style={styles.logoLetra}>N</Text>
+        </View>
+        <Text style={styles.marca}>DOCUNORMAS</Text>
+      </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <View style={styles.contenido}>
+        <Text style={styles.titulo}>Gestión segura de documentos</Text>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <Text style={styles.subtitulo}>
+          Organiza, consulta y comparte tus archivos.
+        </Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        <View style={styles.botones}>
+          {/* BOTÓN INICIAR SESIÓN */}
+          <Pressable
+            style={styles.botonPrincipal}
+            onPress={() => router.push("/iniciar-sesion")}
+          >
+            <Text style={styles.textoPrincipal}>INICIAR SESIÓN</Text>
+          </Pressable>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          {/* BOTÓN CREAR CUENTA */}
+          <Pressable
+            style={styles.botonSecundario}
+            onPress={() => router.push("/crear-cuenta")}
+          >
+            <Text style={styles.textoSecundario}>CREAR CUENTA</Text>
+          </Pressable>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    backgroundColor: "#FFFFFF",
   },
-  safeArea: {
+  header: {
+    height: 95,
+    backgroundColor: "#E5F8F8",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+  logo: {
+    width: 42,
+    height: 46,
+    borderWidth: 2,
+    borderColor: "#20A6AA",
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoLetra: {
+    fontSize: 25,
+    fontWeight: "bold",
+    color: "#253247",
+  },
+  marca: {
+    fontSize: 19,
+    fontWeight: "bold",
+    color: "#D8A62D",
+  },
+  contenido: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    paddingHorizontal: 25,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingBottom: 100,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  titulo: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#253247",
+    textAlign: "center",
   },
-  title: {
-    textAlign: 'center',
+  subtitulo: {
+    fontSize: 14,
+    color: "#7B8290",
+    textAlign: "center",
+    marginTop: 12,
   },
-  code: {
-    textTransform: 'uppercase',
+  botones: {
+    width: "100%",
+    marginTop: 65,
+    gap: 14,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  botonPrincipal: {
+    backgroundColor: "#21A7AB",
+    paddingVertical: 16,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  textoPrincipal: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: 15,
+  },
+  botonSecundario: {
+    borderWidth: 2,
+    borderColor: "#DC6485",
+    backgroundColor: "#FFF2F5",
+    paddingVertical: 15,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  textoSecundario: {
+    color: "#CA4569",
+    fontWeight: "bold",
+    fontSize: 15,
   },
 });
